@@ -30,26 +30,40 @@ function renderToday() {
   }
 
   // --- Clock + button ---
+  // The big timer shows today's WORK time (automatic breaks already taken off).
+  const info = dayInfo(data, today);
   const statusEl = document.getElementById("status");
   const timerEl = document.getElementById("timer");
+  timerEl.textContent = fmtTimer(info.work * 60000);
+  timerEl.classList.toggle("paused", info.inBreak);
+
   if (running) {
     toggleBtn.textContent = "Stop";
     toggleBtn.classList.add("running");
-    const startedToday = dateKey(running.start) === today;
-    statusEl.textContent = "Working since " +
-      (startedToday ? "" : fmtDate(dateKey(running.start)) + ", ") + fmtClock(running.start);
-    timerEl.textContent = fmtTimer(Date.now() - running.start);
+    if (info.inBreak) {
+      const breakEnd = Date.now() + info.breakLeft * 60000;
+      statusEl.textContent = `☕ Automatic break until ${fmtClock(breakEnd)}`;
+    } else {
+      const startedToday = dateKey(running.start) === today;
+      statusEl.textContent = "Working since " +
+        (startedToday ? "" : fmtDate(dateKey(running.start)) + ", ") + fmtClock(running.start);
+    }
     // show the running session's note (but don't overwrite while you're typing)
     if (document.activeElement !== noteInput) noteInput.value = running.note || "";
   } else {
     toggleBtn.textContent = "Start";
     toggleBtn.classList.remove("running");
-    statusEl.textContent = "Not working";
-    timerEl.textContent = "00:00:00";
+    statusEl.textContent = info.sessions.length ? "Not working right now" : "Not working";
   }
 
+  // --- Start · End · Break · Work ---
+  document.getElementById("today-start").textContent = info.firstStart ? fmtClock(info.firstStart) : "–";
+  document.getElementById("today-end").textContent = info.running ? "now" : (info.lastEnd ? fmtClock(info.lastEnd) : "–");
+  document.getElementById("today-break").textContent = fmtMinutes(info.brk);
+  document.getElementById("today-work").textContent = fmtMinutes(info.work);
+
   // --- Today's total + progress bar ---
-  const worked = workedMinutes(data, today);
+  const worked = info.work;
   const target = effectiveTarget(data, today);
   document.getElementById("today-total").textContent =
     target > 0 ? `${fmtMinutes(worked)} / ${fmtMinutes(target)}` : fmtMinutes(worked);
@@ -74,7 +88,7 @@ function renderToday() {
             <div>${fmtClock(s.start)} – ${s.end ? fmtClock(s.end) : "now"}</div>
             ${s.note ? `<div class="note">${escapeHtml(s.note)}</div>` : ""}
           </div>
-          <div class="duration">${fmtMinutes(((s.end ?? Date.now()) - s.start) / 60000)}</div>
+          <div class="duration">${fmtMinutes(sessionMinutes(s))}</div>
         </li>`).join("");
 }
 
@@ -109,5 +123,6 @@ noteInput.addEventListener("keydown", e => {
   if (e.key === "Enter") noteInput.blur();
 });
 
+document.addEventListener("datachange", renderToday);
 renderToday();
 setInterval(renderToday, 1000); // tick every second

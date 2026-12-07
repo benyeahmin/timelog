@@ -7,7 +7,7 @@
   <title>TimeLog</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header>
@@ -42,9 +42,17 @@
         <div class="clock">
           <div id="status">Not working</div>
           <div id="timer">00:00:00</div>
+          <div class="timer-label muted small">work time today</div>
           <input id="note-input" type="text" maxlength="200"
                  placeholder="Note (optional), e.g. Project A" autocomplete="off">
           <button id="toggle">Start</button>
+        </div>
+
+        <div class="stats">
+          <div><small>Start</small><strong id="today-start">–</strong></div>
+          <div><small>End</small><strong id="today-end">–</strong></div>
+          <div><small>Break</small><strong id="today-break">0h 00m</strong></div>
+          <div><small>Work</small><strong id="today-work">0h 00m</strong></div>
         </div>
 
         <div class="day-head">
@@ -69,10 +77,13 @@
 
     <!-- ========== Screen 3: Entries ========== -->
     <section class="screen" id="screen-entries">
-      <div class="content placeholder">
-        <div class="placeholder-icon">📝</div>
-        <p>Add, edit and delete work sessions and special days</p>
-        <small>Coming in step 4</small>
+      <div class="content">
+        <div class="entries-actions">
+          <button class="btn btn-primary" id="add-session">+ Work time</button>
+          <button class="btn btn-secondary" id="add-special">+ Day off</button>
+        </div>
+        <div id="entries-list"></div>
+        <button class="btn btn-secondary full" id="show-older" hidden>Show older days</button>
       </div>
     </section>
 
@@ -93,17 +104,60 @@
         <div class="card row-link disabled"><span>🧾 PDF timesheet</span><small class="muted">step 6</small></div>
         <div class="card row-link disabled"><span>💾 Backup / restore</span><small class="muted">step 6</small></div>
 
-        <p class="version muted">TimeLog · version 7</p>
+        <p class="version muted">TimeLog · version 8</p>
       </div>
     </section>
   </main>
 
   <div id="toast"></div>
 
-  <script src="js/data.js?v=7"></script>
-  <script src="js/nav.js?v=7"></script>
-  <script src="js/today.js?v=7"></script>
-  <script src="js/settings.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
+  <!-- ===== Pop-up: add / edit work session ===== -->
+  <dialog id="session-dialog" class="sheet">
+    <form id="session-form">
+      <h3 id="session-title">Work time</h3>
+      <label class="field"><span>Date</span><input type="date" id="s-date" required></label>
+      <div class="two-cols">
+        <label class="field"><span>Start</span><input type="time" id="s-start" required></label>
+        <label class="field"><span>End</span><input type="time" id="s-end"></label>
+      </div>
+      <p class="hint">Leave "End" empty if you're still working. An end time earlier than the start counts as the next morning.</p>
+      <label class="field"><span>Note</span><input type="text" id="s-note" maxlength="200" placeholder="optional"></label>
+      <div class="card-actions">
+        <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+      <button type="button" class="btn btn-danger full" id="s-delete">Delete</button>
+    </form>
+  </dialog>
+
+  <!-- ===== Pop-up: add / edit day off ===== -->
+  <dialog id="special-dialog" class="sheet">
+    <form id="special-form">
+      <h3 id="special-title">Day off</h3>
+      <div class="type-picker">
+        <label><input type="radio" name="d-type" value="vacation" checked><span>🌴 Vacation</span></label>
+        <label><input type="radio" name="d-type" value="sick"><span>🤒 Sick</span></label>
+        <label><input type="radio" name="d-type" value="holiday"><span>🎉 Holiday</span></label>
+      </div>
+      <div class="two-cols">
+        <label class="field"><span>Date</span><input type="date" id="d-date" required></label>
+        <label class="field" id="d-to-field"><span>Until (optional)</span><input type="date" id="d-to"></label>
+      </div>
+      <label class="field"><span>Note</span><input type="text" id="d-note" maxlength="200" placeholder="optional"></label>
+      <p class="hint">Days off count as a full working day, so they don't lower your overtime.</p>
+      <div class="card-actions">
+        <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+      <button type="button" class="btn btn-danger full" id="d-delete">Delete</button>
+    </form>
+  </dialog>
+
+  <script src="js/data.js?v=8"></script>
+  <script src="js/nav.js?v=8"></script>
+  <script src="js/today.js?v=8"></script>
+  <script src="js/entries.js?v=8"></script>
+  <script src="js/settings.js?v=8"></script>
+  <script src="js/main.js?v=8"></script>
 </body>
 </html>

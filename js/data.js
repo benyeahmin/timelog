@@ -54,6 +54,7 @@ function loadData() {
 
 function saveData(data) {
   localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  document.dispatchEvent(new Event("datachange"));   // tells all screens to refresh
 }
 
 // ---------- Dates ----------
@@ -110,20 +111,84 @@ function specialDayOn(data, key) {
   return data.specialDays.find(s => s.date === key);
 }
 
+// ---------- Automatic breaks ----------
+// Per day: after 6h of work, the next 30 min are break.
+//          after 9h of work, the next 15 min are break.
+// Change the numbers here if the rules ever change.
+const BREAK_RULES = [
+  { afterWork: 6 * 60, breakMinutes: 30 },
+  { afterWork: 9 * 60, breakMinutes: 15 }
+];
+
+// Splits the time you were at work ("gross") into work + break.
+// Returns { work, brk, inBreak, breakLeft } – all in minutes.
+function splitWorkAndBreak(gross) {
+  let work = 0;
+  let used = 0;
+  for (const rule of BREAK_RULES) {
+    const workPart = Math.min(gross - used, rule.afterWork - work);
+    if (workPart > 0) { work += workPart; used += workPart; }
+    if (used >= gross) return { work, brk: used - work, inBreak: false, breakLeft: 0 };
+
+    const breakPart = Math.min(gross - used, rule.breakMinutes);
+    used += breakPart;
+    if (used >= gross) {
+      const left = rule.breakMinutes - breakPart;
+      return { work, brk: used - work, inBreak: left > 0, breakLeft: left };
+    }
+  }
+  work += gross - used;
+  return { work, brk: gross - work, inBreak: false, breakLeft: 0 };
+}
+
 // ---------- Worked time ----------
 // A session counts for the day it STARTED on.
 
-function workedByDay(data, now = Date.now()) {
+function sessionMinutes(s, now = Date.now()) {
+  return ((s.end ?? now) - s.start) / 60000;
+}
+
+// Time at work per day, before breaks are taken off
+function grossByDay(data, now = Date.now()) {
   const result = {};
   for (const s of data.sessions) {
     const key = dateKey(s.start);
-    result[key] = (result[key] || 0) + ((s.end ?? now) - s.start) / 60000;
+    result[key] = (result[key] || 0) + sessionMinutes(s, now);
   }
-  return result; // minutes per day
+  return result;
+}
+
+// Real work time per day (breaks already taken off)
+function workedByDay(data, now = Date.now()) {
+  const gross = grossByDay(data, now);
+  const result = {};
+  for (const key in gross) result[key] = splitWorkAndBreak(gross[key]).work;
+  return result;
 }
 
 function workedMinutes(data, key) {
   return workedByDay(data)[key] || 0;
+}
+
+// Everything about one day: first start, last end, break, work time
+function dayInfo(data, key, now = Date.now()) {
+  const sessions = data.sessions
+    .filter(s => dateKey(s.start) === key)
+    .sort((a, b) => a.start - b.start);
+  const gross = sessions.reduce((sum, s) => sum + sessionMinutes(s, now), 0);
+  const split = splitWorkAndBreak(gross);
+  const running = sessions.some(s => s.end === null);
+  return {
+    sessions,
+    firstStart: sessions.length ? sessions[0].start : null,
+    lastEnd: sessions.length && !running ? Math.max(...sessions.map(s => s.end)) : null,
+    running,
+    gross,
+    work: split.work,
+    brk: split.brk,
+    inBreak: running && split.inBreak,
+    breakLeft: split.breakLeft
+  };
 }
 
 // Target for a day: vacation / sick / holiday count as a full day already done
@@ -160,11 +225,12 @@ function fmtClock(ts) {
   return new Date(ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
-// "2026-12-07" -> "Mon, 7 Dec 2026"
+// "2026-12-07" -> "Mon, 7 Dec"  (the year is only shown if it's not this year)
 function fmtDate(key) {
-  return keyToDate(key).toLocaleDateString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric"
-  });
+  const date = keyToDate(key);
+  const options = { weekday: "short", day: "numeric", month: "short" };
+  if (date.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return date.toLocaleDateString("en-GB", options);
 }
 
 // milliseconds -> "02:47:13"
