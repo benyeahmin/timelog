@@ -9,15 +9,28 @@
 //   sessions:    [ { id, start, end, note } ]          start/end = timestamps, end = null while running
 //   specialDays: [ { id, date: "2026-12-24", type: "vacation" | "sick" | "holiday", note } ]
 //   schedules:   [ { id, validFrom: "2026-12-01", minutes: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] } ]
+//   homeOffice:  [ "2026-12-07", ... ]                 days you worked from home
 // }
 
 const DATA_KEY = "timelog.data";
 
+// Days off (count as a full working day)
 const DAY_TYPES = {
   vacation: { label: "Vacation",       icon: "🌴" },
   sick:     { label: "Sick",           icon: "🤒" },
   holiday:  { label: "Public holiday", icon: "🎉" }
 };
+
+// Every kind of day, with its color in the overview (see style.css: .kind-...)
+const DAY_KINDS = {
+  office:   { label: "Office",         icon: "🏢" },
+  home:     { label: "Home office",    icon: "🏠" },
+  vacation: DAY_TYPES.vacation,
+  sick:     DAY_TYPES.sick,
+  holiday:  DAY_TYPES.holiday
+};
+
+const DEFAULT_DAY_MINUTES = 7 * 60 + 54;   // 7h 54m
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -26,19 +39,37 @@ function newId() {
 }
 
 function defaultData() {
+  const m = DEFAULT_DAY_MINUTES;
   return {
-    version: 1,
+    version: 2,
     sessions: [],
     specialDays: [],
     schedules: [
-      { id: newId(), validFrom: "2000-01-01", minutes: [480, 480, 480, 480, 480, 0, 0] } // Mon–Fri 8h
-    ]
+      { id: newId(), validFrom: "2000-01-01", minutes: [m, m, m, m, m, 0, 0] } // Mon–Fri 7h 54m
+    ],
+    homeOffice: []
   };
+}
+
+// Brings data saved by older app versions up to date
+function upgradeData(data) {
+  if (!data.homeOffice) data.homeOffice = [];
+  if ((data.version || 1) < 2) {
+    // the untouched old default (Mon–Fri 8h) becomes Mon–Fri 7h 54m
+    const s = data.schedules;
+    if (s.length === 1 && s[0].minutes.join() === "480,480,480,480,480,0,0") {
+      const m = DEFAULT_DAY_MINUTES;
+      s[0].minutes = [m, m, m, m, m, 0, 0];
+    }
+    data.version = 2;
+    localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  }
+  return data;
 }
 
 function loadData() {
   const raw = localStorage.getItem(DATA_KEY);
-  if (raw) return JSON.parse(raw);
+  if (raw) return upgradeData(JSON.parse(raw));
 
   // First start: create fresh data and take over entries from the very first app version
   const data = defaultData();
@@ -109,6 +140,34 @@ function targetMinutes(data, key) {
 
 function specialDayOn(data, key) {
   return data.specialDays.find(s => s.date === key);
+}
+
+function isHomeOffice(data, key) {
+  return data.homeOffice.includes(key);
+}
+
+function setHomeOffice(data, key, on) {
+  data.homeOffice = data.homeOffice.filter(k => k !== key);
+  if (on) data.homeOffice.push(key);
+}
+
+// What kind of day is it? "vacation" | "sick" | "holiday" | "home" | "office" | null
+function dayKind(data, key, worked) {
+  const special = specialDayOn(data, key);
+  if (special) return special.type;
+  if (isHomeOffice(data, key)) return "home";
+  if (worked > 0) return "office";
+  return null;
+}
+
+// The first day the app knows anything about (targets only count from here on)
+function firstTrackedDay(data) {
+  const days = [
+    ...data.sessions.map(s => dateKey(s.start)),
+    ...data.specialDays.map(s => s.date),
+    ...data.homeOffice
+  ].sort();
+  return days[0] || null;
 }
 
 // ---------- Automatic breaks ----------
@@ -198,15 +257,46 @@ function effectiveTarget(data, key) {
 
 // Overtime from the first day with any entry, up to (but NOT including) "untilKey"
 function overtimeBalance(data, untilKey) {
+  const first = firstTrackedDay(data);
+  if (!first) return 0;
   const worked = workedByDay(data);
-  const days = [...Object.keys(worked), ...data.specialDays.map(s => s.date)].sort();
-  if (days.length === 0) return 0;
 
   let total = 0;
-  for (let key = days[0]; key < untilKey; key = addDays(key, 1)) {
+  for (let key = first; key < untilKey; key = addDays(key, 1)) {
     total += (worked[key] || 0) - effectiveTarget(data, key);
   }
   return total; // minutes, can be negative
+}
+
+// Totals for a range of days (used by the overview)
+function periodStats(data, fromKey, toKey) {
+  const worked = workedByDay(data);
+  const first = firstTrackedDay(data);
+  const today = todayKey();
+  const stats = { work: 0, target: 0, overtime: 0, kinds: { office: 0, home: 0, vacation: 0, sick: 0, holiday: 0 } };
+
+  for (let key = fromKey; key <= toKey; key = addDays(key, 1)) {
+    const w = worked[key] || 0;
+    stats.work += w;
+    const counts = first && key >= first;          // no targets before you started using the app
+    if (counts) stats.target += effectiveTarget(data, key);
+    if (counts && key < today) stats.overtime += w - effectiveTarget(data, key);
+    const kind = dayKind(data, key, w);
+    if (kind) stats.kinds[kind]++;
+  }
+  return stats;
+}
+
+// ISO week number (week starts Monday)
+function weekNumber(key) {
+  const d = keyToDate(key);
+  d.setDate(d.getDate() + 3 - weekdayIndex(key));         // Thursday of this week
+  const jan4 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+}
+
+function mondayOf(key) {
+  return addDays(key, -weekdayIndex(key));
 }
 
 // ---------- Formatting ----------

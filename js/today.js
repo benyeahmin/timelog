@@ -56,6 +56,12 @@ function renderToday() {
     statusEl.textContent = info.sessions.length ? "Not working right now" : "Not working";
   }
 
+  // --- Home office button ---
+  const homeBtn = document.getElementById("home-toggle");
+  const home = isHomeOffice(data, today);
+  homeBtn.classList.toggle("on", home);
+  homeBtn.textContent = home ? "🏠 Home office today ✓" : "🏠 Home office today";
+
   // --- Start · End · Break · Work ---
   document.getElementById("today-start").textContent = info.firstStart ? fmtClock(info.firstStart) : "–";
   document.getElementById("today-end").textContent = info.running ? "now" : (info.lastEnd ? fmtClock(info.lastEnd) : "–");
@@ -116,6 +122,16 @@ noteInput.addEventListener("input", () => {
     running.note = noteInput.value.trim();
     saveData(data);
   }
+});
+
+// Home office on / off for today
+document.getElementById("home-toggle").addEventListener("click", () => {
+  const data = loadData();
+  const today = todayKey();
+  const on = !isHomeOffice(data, today);
+  setHomeOffice(data, today, on);
+  saveData(data);
+  toast(on ? "🏠 Today is a home office day" : "Home office removed");
 });
 
 // Enter key closes the keyboard

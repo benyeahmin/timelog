@@ -1,6 +1,6 @@
 // Bump this version every time you change a file, so phones pick up the update.
 // (Also bump the ?v=... numbers in index.html.)
-const CACHE = "timelog-v8";
+const CACHE = "timelog-v9";
 
 const FILES = [
   "./",
@@ -10,6 +10,7 @@ const FILES = [
   "js/nav.js",
   "js/today.js",
   "js/entries.js",
+  "js/overview.js",
   "js/settings.js",
   "js/main.js",
   "manifest.json",

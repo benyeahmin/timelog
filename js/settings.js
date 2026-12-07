@@ -39,7 +39,7 @@ function renderSettings() {
               <span class="muted">h</span>
             </label>`).join("")}
         </div>
-        <p class="hint">Tip: 7.5 = 7h 30m</p>
+        <p class="hint">Tip: 7.9 = 7h 54m · 7.5 = 7h 30m</p>
 
         <div class="card-actions">
           <button class="btn btn-primary save-schedule">Save</button>
@@ -47,6 +47,13 @@ function renderSettings() {
         </div>
       </details>`;
   }).join("");
+}
+
+// Does this schedule apply to any day before today that has entries?
+function coversPastEntries(data, schedule) {
+  const today = todayKey();
+  const days = [...data.sessions.map(s => dateKey(s.start)), ...data.specialDays.map(s => s.date)];
+  return days.some(key => key < today && scheduleFor(data, key).id === schedule.id);
 }
 
 // One click handler for all buttons inside the list
@@ -58,12 +65,25 @@ scheduleList.addEventListener("click", e => {
 
   if (e.target.classList.contains("save-schedule")) {
     // read the hour fields
+    const newMinutes = schedule.minutes.slice();
     card.querySelectorAll(".hours").forEach(input => {
       let hours = parseFloat(String(input.value).replace(",", "."));
       if (isNaN(hours) || hours < 0) hours = 0;
       if (hours > 24) hours = 24;
-      schedule.minutes[Number(input.dataset.day)] = Math.round(hours * 60);
+      newMinutes[Number(input.dataset.day)] = Math.round(hours * 60);
     });
+
+    // Changing hours of a schedule that already covers past days recalculates them -> ask first
+    const hoursChanged = newMinutes.join() !== schedule.minutes.join();
+    if (hoursChanged && coversPastEntries(data, schedule)) {
+      const ok = confirm(
+        "This schedule already applies to days you tracked, so their overtime will be recalculated " +
+        "with the new hours.\n\nIf your hours change from a certain date on, tap Cancel and use " +
+        "\"+ New schedule\" instead – then past days keep their old hours.\n\nChange past days anyway?"
+      );
+      if (!ok) return;
+    }
+    schedule.minutes = newMinutes;
     // read the date (not for the oldest schedule)
     const dateInput = card.querySelector(".valid-from");
     if (dateInput) {

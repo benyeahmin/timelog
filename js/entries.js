@@ -15,7 +15,8 @@ function renderEntries() {
   // all days that have a session or a day off, newest first
   const allDays = [...new Set([
     ...data.sessions.map(s => dateKey(s.start)),
-    ...data.specialDays.map(d => d.date)
+    ...data.specialDays.map(d => d.date),
+    ...data.homeOffice
   ])].sort().reverse();
 
   if (allDays.length === 0) {
@@ -30,9 +31,11 @@ function renderEntries() {
     const diff = info.work - effectiveTarget(data, key);
     const diffClass = diff >= 0.5 ? "positive" : diff <= -0.5 ? "negative" : "";
 
-    const meta = info.sessions.length
+    const home = isHomeOffice(data, key) ? "🏠 Home office" : "";
+    const times = info.sessions.length
       ? `${fmtClock(info.firstStart)} – ${info.running ? "now" : fmtClock(info.lastEnd)} · Break ${fmtMinutes(info.brk)}`
       : "";
+    const meta = [home, times].filter(Boolean).join(" · ");
 
     return `
       <div class="day-card">
@@ -110,6 +113,12 @@ const sStart = document.getElementById("s-start");
 const sEnd = document.getElementById("s-end");
 const sNote = document.getElementById("s-note");
 const sDelete = document.getElementById("s-delete");
+const sHome = document.getElementById("s-home");
+
+// when you pick another date, show whether that day is a home office day
+sDate.addEventListener("change", () => {
+  if (sDate.value) sHome.checked = isHomeOffice(loadData(), sDate.value);
+});
 let editingSessionId = null;
 
 function openSessionDialog(id = null) {
@@ -122,6 +131,7 @@ function openSessionDialog(id = null) {
   sStart.value = s ? timeValue(s.start) : "08:00";
   sEnd.value = s ? (s.end ? timeValue(s.end) : "") : "16:30";
   sNote.value = s ? (s.note || "") : "";
+  sHome.checked = isHomeOffice(data, sDate.value);
   sDelete.hidden = !s;
   sessionDialog.showModal();
 }
@@ -150,6 +160,7 @@ document.getElementById("session-form").addEventListener("submit", e => {
   } else {
     data.sessions.push({ id: newId(), start, end, note: sNote.value.trim() });
   }
+  setHomeOffice(data, sDate.value, sHome.checked);
   saveData(data);
   sessionDialog.close();
   toast("Saved ✓");
