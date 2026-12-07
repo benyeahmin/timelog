@@ -99,11 +99,75 @@ header h1 {
   padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
 }
 
+/* ---------- Shared pieces ---------- */
+.muted { color: #57606a; }
+.small { font-size: 0.85rem; }
+
+.card {
+  background: white;
+  border-radius: 1rem;
+  padding: 1rem;
+  margin-bottom: 0.8rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.btn {
+  font: inherit;
+  padding: 0.75rem 1.2rem;
+  border-radius: 0.7rem;
+  border: none;
+  cursor: pointer;
+}
+.btn.full { width: 100%; }
+.btn-primary   { background: #1f6feb; color: white; }
+.btn-secondary { background: white; color: #1f6feb; border: 2px solid #1f6feb; }
+.btn-danger    { background: white; color: #cf222e; border: 2px solid #cf222e; }
+
+input[type="text"], input[type="number"], input[type="date"] {
+  font: inherit;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid #d0d7de;
+  border-radius: 0.6rem;
+  background: white;
+  color: inherit;
+  width: 100%;
+}
+input:focus { outline: none; border-color: #1f6feb; }
+
+.section-title { font-size: 1.25rem; margin: 1.6rem 0 0.4rem; }
+.section-title:first-child { margin-top: 0.4rem; }
+.hint { color: #57606a; font-size: 0.85rem; margin: 0.3rem 0 0.8rem; }
+
 /* ---------- Today screen ---------- */
+.balance-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.8rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.balance-card small { font-size: 0.75rem; }
+#balance { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+#balance.positive { color: #1a7f37; }
+#balance.negative { color: #cf222e; }
+
+.special-banner {
+  background: #fff8c5;
+  color: #6f4e00;
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.8rem;
+  text-align: center;
+  font-weight: 600;
+}
+
 .clock {
   background: white;
   border-radius: 1rem;
-  padding: 1.8rem 1rem;
+  padding: 1.4rem 1rem;
   text-align: center;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
 }
@@ -113,8 +177,10 @@ header h1 {
 #timer {
   font-size: min(18vw, 5rem);
   font-variant-numeric: tabular-nums;
-  margin: 0.4rem 0 1.4rem;
+  margin: 0.2rem 0 1rem;
 }
+
+#note-input { margin-bottom: 0.8rem; text-align: center; }
 
 #toggle {
   width: 100%;
@@ -129,18 +195,104 @@ header h1 {
 
 #toggle.running { background: #cf222e; }
 
-h2 { display: flex; justify-content: space-between; font-size: 1.25rem; margin-top: 1.8rem; }
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 1.6rem 0 0.5rem;
+}
 
-#entries { list-style: none; padding: 0; margin: 0; }
+.progress {
+  height: 0.6rem;
+  background: #d0d7de;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+#progress-bar { height: 100%; width: 0; background: #1f6feb; transition: width 0.3s; }
+#progress-bar.done { background: #2da44e; }
+#today-left { margin: 0.4rem 0 1rem; }
 
-#entries li {
+.list { list-style: none; padding: 0; margin: 0; }
+
+.list li {
   background: white;
   padding: 0.8rem 1rem;
-  border-radius: 0.6rem;
+  border-radius: 0.8rem;
   margin-bottom: 0.5rem;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
 }
+.list li.empty { color: #57606a; justify-content: center; }
+.list .note { color: #57606a; font-size: 0.85rem; margin-top: 0.15rem; }
+.list .duration { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Settings screen ---------- */
+.schedule summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.schedule summary::-webkit-details-marker { display: none; }
+.schedule summary .muted { font-weight: 400; font-size: 0.85rem; white-space: nowrap; }
+.schedule[open] summary { margin-bottom: 0.8rem; }
+
+.badge {
+  display: inline-block;
+  background: #ddf4ff;
+  color: #0969da;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  vertical-align: middle;
+}
+
+.field { display: block; margin-bottom: 0.8rem; }
+.field > span { display: block; font-size: 0.85rem; color: #57606a; margin-bottom: 0.3rem; }
+
+.hours-grid { display: grid; gap: 0.4rem; }
+.hour-row {
+  display: grid;
+  grid-template-columns: 3rem 1fr 1.2rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.hour-row input { text-align: right; }
+
+.card-actions { display: flex; gap: 0.6rem; }
+.card-actions .btn { flex: 1; }
+
+.row-link { display: flex; justify-content: space-between; align-items: center; }
+.row-link.disabled { opacity: 0.55; }
+
+.version { text-align: center; font-size: 0.75rem; margin-top: 1.5rem; }
+
+/* ---------- Pop-up message ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  transform: translate(-50%, 2rem);
+  background: #1c2128;
+  color: white;
+  padding: 0.7rem 1.2rem;
+  border-radius: 2rem;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  max-width: 90vw;
+  text-align: center;
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Placeholder screens ---------- */
 .placeholder {

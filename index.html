@@ -7,7 +7,7 @@
   <title>TimeLog</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <header>
@@ -26,21 +26,39 @@
   <!-- ===== Swipeable screens (left/right) ===== -->
   <main class="pager">
 
-    <!-- Screen 1: Today -->
+    <!-- ========== Screen 1: Today ========== -->
     <section class="screen" id="screen-today">
       <div class="content">
+        <div class="balance-card">
+          <div>
+            <div>Overtime balance</div>
+            <small class="muted">until yesterday</small>
+          </div>
+          <strong id="balance">+0h 00m</strong>
+        </div>
+
+        <div id="special-banner" class="special-banner" hidden></div>
+
         <div class="clock">
           <div id="status">Not working</div>
           <div id="timer">00:00:00</div>
+          <input id="note-input" type="text" maxlength="200"
+                 placeholder="Note (optional), e.g. Project A" autocomplete="off">
           <button id="toggle">Start</button>
         </div>
 
-        <h2>Today <span id="today-total">0h 00m</span></h2>
-        <ul id="entries"></ul>
+        <div class="day-head">
+          <span>Today</span>
+          <span id="today-total">0h 00m</span>
+        </div>
+        <div class="progress"><div id="progress-bar"></div></div>
+        <div id="today-left" class="muted small"></div>
+
+        <ul id="today-list" class="list"></ul>
       </div>
     </section>
 
-    <!-- Screen 2: Overview -->
+    <!-- ========== Screen 2: Overview ========== -->
     <section class="screen" id="screen-overview">
       <div class="content placeholder">
         <div class="placeholder-icon">📊</div>
@@ -49,7 +67,7 @@
       </div>
     </section>
 
-    <!-- Screen 3: Entries -->
+    <!-- ========== Screen 3: Entries ========== -->
     <section class="screen" id="screen-entries">
       <div class="content placeholder">
         <div class="placeholder-icon">📝</div>
@@ -58,16 +76,34 @@
       </div>
     </section>
 
-    <!-- Screen 4: Settings -->
+    <!-- ========== Screen 4: Settings ========== -->
     <section class="screen" id="screen-settings">
-      <div class="content placeholder">
-        <div class="placeholder-icon">⚙️</div>
-        <p>Target hours, export and backup</p>
-        <small>Coming in step 2</small>
+      <div class="content">
+        <h2 class="section-title">Target hours</h2>
+        <p class="hint">
+          How long you're supposed to work each day. When you change jobs,
+          add a new schedule. Days before it keep their old targets.
+        </p>
+
+        <div id="schedule-list"></div>
+        <button id="add-schedule" class="btn btn-secondary full">+ New schedule (job change)</button>
+
+        <h2 class="section-title">Data</h2>
+        <div class="card row-link disabled"><span>📄 Export CSV</span><small class="muted">step 6</small></div>
+        <div class="card row-link disabled"><span>🧾 PDF timesheet</span><small class="muted">step 6</small></div>
+        <div class="card row-link disabled"><span>💾 Backup / restore</span><small class="muted">step 6</small></div>
+
+        <p class="version muted">TimeLog · version 7</p>
       </div>
     </section>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <div id="toast"></div>
+
+  <script src="js/data.js?v=7"></script>
+  <script src="js/nav.js?v=7"></script>
+  <script src="js/today.js?v=7"></script>
+  <script src="js/settings.js?v=7"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>
