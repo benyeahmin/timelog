@@ -94,13 +94,34 @@ const tabButtons = document.querySelectorAll(".tabs button");
 const indicator = document.querySelector(".tab-indicator");
 let currentScreen = 0;   // the app always opens on "Today"
 
+// How long the slide takes when you tap a tab (milliseconds).
+// Bigger number = slower slide. 1000 = 1 second.
+const SWITCH_DURATION = 450;
+
 // Tap a tab -> slide to that screen
 tabButtons.forEach(btn => {
-  btn.addEventListener("click", () => {
-    const i = Number(btn.dataset.index);
-    pager.scrollTo({ left: i * pager.clientWidth, behavior: "smooth" });
-  });
+  btn.addEventListener("click", () => slideTo(Number(btn.dataset.index)));
 });
+
+function slideTo(index) {
+  const from = pager.scrollLeft;
+  const to = index * pager.clientWidth;
+  const startTime = performance.now();
+
+  pager.style.scrollSnapType = "none";        // let the animation move freely
+
+  function step(now) {
+    const t = Math.min((now - startTime) / SWITCH_DURATION, 1);
+    const eased = 1 - Math.pow(1 - t, 3);     // fast start, gentle stop
+    pager.scrollLeft = from + (to - from) * eased;
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      pager.style.scrollSnapType = "";        // swiping snaps to pages again
+    }
+  }
+  requestAnimationFrame(step);
+}
 
 // While swiping -> move the white line along with your finger
 pager.addEventListener("scroll", () => {
