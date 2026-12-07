@@ -1,11 +1,12 @@
 // Bump this version every time you change a file, so phones pick up the update.
-const CACHE = "timelog-v3";
+// (Also bump the ?v=... numbers in index.html.)
+const CACHE = "timelog-v4";
 
 const FILES = [
   "./",
   "index.html",
-  "style.css",
-  "app.js",
+  "style.css?v=4",
+  "app.js?v=4",
   "manifest.json",
   "icons/icon-192.png",
   "icons/icon-512.png"
@@ -13,7 +14,11 @@ const FILES = [
 
 // Save all app files when the service worker is installed
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
+  event.waitUntil(
+    caches.open(CACHE).then(cache =>
+      cache.addAll(FILES.map(f => new Request(f, { cache: "reload" })))
+    )
+  );
   self.skipWaiting();
 });
 
@@ -27,15 +32,21 @@ self.addEventListener("activate", event => {
   self.clients.claim();
 });
 
-// Try the network first (fresh code), fall back to cache when offline
+// Always ask GitHub for the newest file first (skipping the browser's
+// 10-minute memory). Only when offline, use the saved copy.
 self.addEventListener("fetch", event => {
+  const req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req.url, { cache: "no-cache" })
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(req, copy));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
