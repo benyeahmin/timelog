@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -7,17 +8,63 @@ body {
   color: #1c2128;
 }
 
+/* ---------- Header ---------- */
 header {
   background: #1f6feb;
   color: white;
   padding: 1rem;
+  padding-top: calc(1rem + env(safe-area-inset-top));
   text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
 header h1 { margin: 0; font-size: 1.4rem; }
 
-main { max-width: 480px; margin: 0 auto; padding: 1rem; }
+/* ---------- Main area (leave room for the bottom menu) ---------- */
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1rem;
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
 
+/* ---------- Bottom menu ---------- */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: white;
+  border-top: 1px solid #d0d7de;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.bottom-nav button {
+  background: none;
+  border: none;
+  padding: 0.5rem 0 0.6rem;
+  font-size: 0.75rem;
+  color: #57606a;
+  cursor: pointer;
+}
+
+.bottom-nav .nav-icon {
+  display: block;
+  font-size: 1.4rem;
+  margin-bottom: 2px;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.bottom-nav button.active { color: #1f6feb; font-weight: 600; }
+.bottom-nav button.active .nav-icon { filter: none; opacity: 1; }
+
+/* ---------- Today screen ---------- */
 .clock {
   background: white;
   border-radius: 16px;
@@ -54,3 +101,13 @@ h2 { display: flex; justify-content: space-between; font-size: 1.1rem; margin-to
   display: flex;
   justify-content: space-between;
 }
+
+/* ---------- Placeholder screens ---------- */
+.placeholder {
+  text-align: center;
+  color: #57606a;
+  padding: 4rem 1rem;
+}
+
+.placeholder-icon { font-size: 3rem; }
+.placeholder p { font-size: 1.05rem; color: #1c2128; }

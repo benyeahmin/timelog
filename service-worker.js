@@ -1,5 +1,5 @@
 // Bump this version every time you change a file, so phones pick up the update.
-const CACHE = "timelog-v1";
+const CACHE = "timelog-v2";
 
 const FILES = [
   "./",

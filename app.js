@@ -88,6 +88,38 @@ toggleBtn.addEventListener("click", () => {
 render();
 setInterval(render, 1000); // tick the timer every second
 
+// ---------- Bottom menu / screen switching ----------
+// The screen name is kept in the address (#today, #settings ...),
+// so the Android back button jumps back to the previous screen.
+const SCREEN_TITLES = {
+  today: "TimeLog",
+  overview: "Overview",
+  entries: "Entries",
+  settings: "Settings"
+};
+
+function showScreen(name) {
+  if (!SCREEN_TITLES[name]) name = "today";
+
+  document.querySelectorAll(".screen").forEach(screen => {
+    screen.hidden = screen.id !== "screen-" + name;
+  });
+  document.querySelectorAll(".bottom-nav button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.screen === name);
+  });
+  document.getElementById("screen-title").textContent = SCREEN_TITLES[name];
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".bottom-nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    location.hash = btn.dataset.screen; // triggers "hashchange" below
+  });
+});
+
+window.addEventListener("hashchange", () => showScreen(location.hash.slice(1)));
+showScreen(location.hash.slice(1));
+
 // ---------- Offline support ----------
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("service-worker.js");
