@@ -7,7 +7,7 @@
   <title>TimeLog</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header>
@@ -116,24 +116,93 @@
       <div class="content">
         <h2 class="section-title">Target hours</h2>
         <p class="hint">
-          How long you're supposed to work each day. When you change jobs,
-          add a new schedule. Days before it keep their old targets.
+          How long you're supposed to work each day. Tap to change. When your
+          hours change, add a new schedule – days before it keep their old targets.
         </p>
 
         <div id="schedule-list"></div>
         <button id="add-schedule" class="btn btn-secondary full">+ New schedule (job change)</button>
 
-        <h2 class="section-title">Data</h2>
-        <div class="card row-link disabled"><span>📄 Export CSV</span><small class="muted">step 6</small></div>
-        <div class="card row-link disabled"><span>🧾 PDF timesheet</span><small class="muted">step 6</small></div>
-        <div class="card row-link disabled"><span>💾 Backup / restore</span><small class="muted">step 6</small></div>
+        <h2 class="section-title">Reminder</h2>
+        <div class="card">
+          <label class="switch-row">
+            <span>Ask me at 5 pm if I'm still clocked in<br>
+              <small class="muted">Mon–Fri, not on vacation, sick days or holidays</small></span>
+            <input type="checkbox" id="reminder-toggle" class="switch">
+          </label>
+          <button id="notify-permission" class="btn btn-secondary full">🔔 Allow notifications</button>
+          <p class="hint">The app can only remind you while it's open or was used recently.
+            If it was closed, it asks as soon as you open it again.</p>
+        </div>
 
-        <p class="version muted">TimeLog · version 9</p>
+        <h2 class="section-title">Export</h2>
+        <button class="card row-link" id="export-csv"><span>📄 Export CSV <small class="muted">(Excel)</small></span><span class="muted">›</span></button>
+        <button class="card row-link" id="export-pdf"><span>🧾 PDF timesheet</span><span class="muted">›</span></button>
+
+        <h2 class="section-title">Backup</h2>
+        <div class="card">
+          <p class="hint" id="backup-info" style="margin-top:0"></p>
+          <div class="card-actions">
+            <button class="btn btn-primary" id="backup-save">💾 Save</button>
+            <button class="btn btn-secondary" id="backup-share">📤 Share</button>
+          </div>
+          <button class="btn btn-danger full" id="backup-restore" style="margin-top:0.6rem">♻️ Restore from backup file</button>
+          <input type="file" id="restore-file" accept=".json,application/json" hidden>
+        </div>
+
+        <p class="version muted">TimeLog · version 10</p>
       </div>
     </section>
   </main>
 
   <div id="toast"></div>
+
+  <!-- ===== Pop-up: export (choose period) ===== -->
+  <dialog id="export-dialog" class="sheet">
+    <form id="export-form" onsubmit="return false">
+      <h3 id="export-title">Export</h3>
+      <div class="quick-ranges">
+        <button type="button" data-range="thisMonth">This month</button>
+        <button type="button" data-range="lastMonth">Last month</button>
+        <button type="button" data-range="thisYear">This year</button>
+        <button type="button" data-range="all">All</button>
+      </div>
+      <div class="two-cols">
+        <label class="field"><span>From</span><input type="date" id="ex-from"></label>
+        <label class="field"><span>To</span><input type="date" id="ex-to"></label>
+      </div>
+      <label class="field" id="ex-name-field"><span>Name on the timesheet (optional)</span>
+        <input type="text" id="ex-name" maxlength="80" placeholder="e.g. Ben Example"></label>
+      <p class="hint" id="ex-hint"></p>
+      <div class="card-actions">
+        <button type="button" class="btn btn-primary" data-deliver="save">💾 Save</button>
+        <button type="button" class="btn btn-secondary" data-deliver="share">📤 Share</button>
+      </div>
+      <button type="button" class="btn btn-secondary full" data-close style="margin-top:0.6rem">Cancel</button>
+    </form>
+  </dialog>
+
+  <!-- ===== Pop-up: 5 pm reminder ===== -->
+  <dialog id="reminder-dialog" class="sheet">
+    <h3>⏰ It's 5 pm</h3>
+    <p>You're still clocked in. Did you forget to stop?</p>
+    <div class="stack">
+      <button class="btn btn-primary full" id="stop-now">Stop now</button>
+      <button class="btn btn-secondary full" id="stop-at-5">I stopped at 17:00</button>
+      <button class="btn btn-secondary full" id="still-working">I'm still working</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Pop-up: forgot to stop on an earlier day ===== -->
+  <dialog id="forgot-dialog" class="sheet">
+    <h3>🤔 Forgot to stop?</h3>
+    <p id="forgot-text"></p>
+    <label class="field"><span>I stopped at</span><input type="time" id="forgot-time"></label>
+    <div class="stack">
+      <button class="btn btn-primary full" id="forgot-save">Save end time</button>
+      <button class="btn btn-secondary full" id="forgot-dismiss">I'm really still working</button>
+    </div>
+  </dialog>
 
   <!-- ===== Pop-up: add / edit work session ===== -->
   <dialog id="session-dialog" class="sheet">
@@ -178,12 +247,14 @@
     </form>
   </dialog>
 
-  <script src="js/data.js?v=9"></script>
-  <script src="js/nav.js?v=9"></script>
-  <script src="js/today.js?v=9"></script>
-  <script src="js/entries.js?v=9"></script>
-  <script src="js/overview.js?v=9"></script>
-  <script src="js/settings.js?v=9"></script>
-  <script src="js/main.js?v=9"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/nav.js?v=10"></script>
+  <script src="js/today.js?v=10"></script>
+  <script src="js/entries.js?v=10"></script>
+  <script src="js/overview.js?v=10"></script>
+  <script src="js/settings.js?v=10"></script>
+  <script src="js/export.js?v=10"></script>
+  <script src="js/reminder.js?v=10"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>

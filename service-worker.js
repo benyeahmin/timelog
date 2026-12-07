@@ -1,6 +1,6 @@
 // Bump this version every time you change a file, so phones pick up the update.
 // (Also bump the ?v=... numbers in index.html.)
-const CACHE = "timelog-v9";
+const CACHE = "timelog-v10";
 
 const FILES = [
   "./",
@@ -12,7 +12,11 @@ const FILES = [
   "js/entries.js",
   "js/overview.js",
   "js/settings.js",
+  "js/export.js",
+  "js/reminder.js",
   "js/main.js",
+  "lib/jspdf.umd.min.js",
+  "lib/jspdf.plugin.autotable.min.js",
   "manifest.json",
   "icons/icon-192.png",
   "icons/icon-512.png"
@@ -54,5 +58,18 @@ self.addEventListener("fetch", event => {
         return response;
       })
       .catch(() => caches.match(req, { ignoreSearch: true }))
+  );
+});
+
+// Tapping a notification opens the app
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      return clients.openWindow("./");
+    })
   );
 });

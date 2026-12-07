@@ -7,6 +7,7 @@
 // targets, so the overtime you already earned doesn't change.
 
 const scheduleList = document.getElementById("schedule-list");
+let openScheduleId = null;   // the card that's unfolded (closed by default to keep Settings short)
 
 function renderSettings() {
   const data = loadData();
@@ -18,7 +19,7 @@ function renderSettings() {
     const weekTotal = s.minutes.reduce((a, b) => a + b, 0);
     const title = isOldest ? "From the start" : "From " + fmtDate(s.validFrom);
     return `
-      <details class="card schedule" data-id="${s.id}" ${s.id === current.id ? "open" : ""}>
+      <details class="card schedule" data-id="${s.id}" ${s.id === openScheduleId ? "open" : ""}>
         <summary>
           <span>${title}${s.id === current.id ? ' <span class="badge">current</span>' : ""}</span>
           <span class="muted">${fmtMinutes(weekTotal)}/week</span>
@@ -95,7 +96,14 @@ scheduleList.addEventListener("click", e => {
       schedule.validFrom = dateInput.value;
     }
     saveData(data);
-    renderSettings();
+    openScheduleId = null;
+    // remember which card is unfolded
+scheduleList.addEventListener("toggle", e => {
+  if (e.target.open) openScheduleId = e.target.dataset.id;
+  else if (openScheduleId === e.target.dataset.id) openScheduleId = null;
+}, true);
+
+renderSettings();
     renderToday();
     toast("Saved ✓");
   }
@@ -104,7 +112,13 @@ scheduleList.addEventListener("click", e => {
     if (!confirm("Delete this schedule?")) return;
     data.schedules = data.schedules.filter(s => s.id !== schedule.id);
     saveData(data);
-    renderSettings();
+    // remember which card is unfolded
+scheduleList.addEventListener("toggle", e => {
+  if (e.target.open) openScheduleId = e.target.dataset.id;
+  else if (openScheduleId === e.target.dataset.id) openScheduleId = null;
+}, true);
+
+renderSettings();
     renderToday();
     toast("Deleted");
   }
@@ -119,10 +133,24 @@ document.getElementById("add-schedule").addEventListener("click", () => {
     return;
   }
   const current = scheduleFor(data, today);
-  data.schedules.push({ id: newId(), validFrom: today, minutes: current.minutes.slice() });
+  const created = { id: newId(), validFrom: today, minutes: current.minutes.slice() };
+  data.schedules.push(created);
+  openScheduleId = created.id;
   saveData(data);
-  renderSettings();
+  // remember which card is unfolded
+scheduleList.addEventListener("toggle", e => {
+  if (e.target.open) openScheduleId = e.target.dataset.id;
+  else if (openScheduleId === e.target.dataset.id) openScheduleId = null;
+}, true);
+
+renderSettings();
   toast("New schedule added – adjust it and tap Save");
 });
+
+// remember which card is unfolded
+scheduleList.addEventListener("toggle", e => {
+  if (e.target.open) openScheduleId = e.target.dataset.id;
+  else if (openScheduleId === e.target.dataset.id) openScheduleId = null;
+}, true);
 
 renderSettings();
