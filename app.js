@@ -88,37 +88,34 @@ toggleBtn.addEventListener("click", () => {
 render();
 setInterval(render, 1000); // tick the timer every second
 
-// ---------- Bottom menu / screen switching ----------
-// The screen name is kept in the address (#today, #settings ...),
-// so the Android back button jumps back to the previous screen.
-const SCREEN_TITLES = {
-  today: "TimeLog",
-  overview: "Overview",
-  entries: "Entries",
-  settings: "Settings"
-};
+// ---------- Slide bar / swipeable screens ----------
+const pager = document.querySelector(".pager");
+const tabButtons = document.querySelectorAll(".tabs button");
+const indicator = document.querySelector(".tab-indicator");
+let currentScreen = 0;   // the app always opens on "Today"
 
-function showScreen(name) {
-  if (!SCREEN_TITLES[name]) name = "today";
-
-  document.querySelectorAll(".screen").forEach(screen => {
-    screen.hidden = screen.id !== "screen-" + name;
-  });
-  document.querySelectorAll(".bottom-nav button").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.screen === name);
-  });
-  document.getElementById("screen-title").textContent = SCREEN_TITLES[name];
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll(".bottom-nav button").forEach(btn => {
+// Tap a tab -> slide to that screen
+tabButtons.forEach(btn => {
   btn.addEventListener("click", () => {
-    location.hash = btn.dataset.screen; // triggers "hashchange" below
+    const i = Number(btn.dataset.index);
+    pager.scrollTo({ left: i * pager.clientWidth, behavior: "smooth" });
   });
 });
 
-window.addEventListener("hashchange", () => showScreen(location.hash.slice(1)));
-showScreen(location.hash.slice(1));
+// While swiping -> move the white line along with your finger
+pager.addEventListener("scroll", () => {
+  const position = pager.scrollLeft / pager.clientWidth;   // e.g. 1.5 = halfway between screen 2 and 3
+  indicator.style.transform = `translateX(${position * 100}%)`;
+
+  const current = Math.round(position);
+  tabButtons.forEach((btn, i) => btn.classList.toggle("active", i === current));
+  currentScreen = current;
+});
+
+// Keep the same screen when the phone is rotated
+window.addEventListener("resize", () => {
+  pager.scrollLeft = currentScreen * pager.clientWidth;
+});
 
 // ---------- Offline support ----------
 if ("serviceWorker" in navigator) {

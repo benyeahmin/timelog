@@ -1,87 +1,119 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-body {
+/* Everything is sized in "rem", and 1rem grows with the screen width.
+   Small phone ≈ 15px, big phone ≈ 17px, tablet up to 20px. */
+html {
+  font-size: clamp(14px, 4vw, 20px);
+}
+
+html, body {
   margin: 0;
+  height: 100%;
+}
+
+body {
   font-family: system-ui, sans-serif;
   background: #f4f6f8;
   color: #1c2128;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;          /* exactly the visible screen height */
+  overflow: hidden;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header + slide bar ---------- */
 header {
   background: #1f6feb;
   color: white;
-  padding: 1rem;
-  padding-top: calc(1rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  flex-shrink: 0;
+}
+
+header h1 {
+  margin: 0;
+  padding: 0.8rem 1rem 0.4rem;
+  font-size: 1.35rem;
   text-align: center;
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
 
-header h1 { margin: 0; font-size: 1.4rem; }
-
-/* ---------- Main area (leave room for the bottom menu) ---------- */
-main {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 1rem;
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-}
-
-/* ---------- Bottom menu ---------- */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+.tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: white;
-  border-top: 1px solid #d0d7de;
-  padding-bottom: env(safe-area-inset-bottom);
-  z-index: 10;
 }
 
-.bottom-nav button {
+.tabs button {
   background: none;
   border: none;
-  padding: 0.5rem 0 0.6rem;
-  font-size: 0.75rem;
-  color: #57606a;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  padding: 0.7rem 0.2rem 0.8rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.bottom-nav .nav-icon {
-  display: block;
-  font-size: 1.4rem;
-  margin-bottom: 2px;
-  filter: grayscale(1);
-  opacity: 0.6;
+.tabs button.active { color: white; font-weight: 600; }
+
+.tab-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  height: 3px;
+  background: white;
+  border-radius: 3px 3px 0 0;
+  /* moved by app.js while swiping */
 }
 
-.bottom-nav button.active { color: #1f6feb; font-weight: 600; }
-.bottom-nav button.active .nav-icon { filter: none; opacity: 1; }
+/* ---------- Swipeable pages ---------- */
+.pager {
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;           /* hide scrollbar (Firefox) */
+}
+.pager::-webkit-scrollbar { display: none; }  /* hide scrollbar (Chrome) */
+
+.screen {
+  flex: 0 0 100%;
+  height: 100%;
+  overflow-y: auto;                /* each page scrolls up/down on its own */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;        /* one page per swipe */
+}
+
+.content {
+  max-width: 40rem;                /* stays readable on tablets */
+  margin: 0 auto;
+  padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
 
 /* ---------- Today screen ---------- */
 .clock {
   background: white;
-  border-radius: 16px;
-  padding: 2rem 1rem;
+  border-radius: 1rem;
+  padding: 1.8rem 1rem;
   text-align: center;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
 }
 
 #status { color: #57606a; }
-#timer { font-size: 3rem; font-variant-numeric: tabular-nums; margin: 0.5rem 0 1.5rem; }
+
+#timer {
+  font-size: min(16vw, 4.5rem);
+  font-variant-numeric: tabular-nums;
+  margin: 0.4rem 0 1.4rem;
+}
 
 #toggle {
   width: 100%;
-  padding: 1.2rem;
+  padding: 1.1rem;
   font-size: 1.3rem;
   border: none;
-  border-radius: 12px;
+  border-radius: 0.8rem;
   background: #2da44e;
   color: white;
   cursor: pointer;
@@ -89,14 +121,14 @@ main {
 
 #toggle.running { background: #cf222e; }
 
-h2 { display: flex; justify-content: space-between; font-size: 1.1rem; margin-top: 2rem; }
+h2 { display: flex; justify-content: space-between; font-size: 1.1rem; margin-top: 1.8rem; }
 
-#entries { list-style: none; padding: 0; }
+#entries { list-style: none; padding: 0; margin: 0; }
 
 #entries li {
   background: white;
   padding: 0.8rem 1rem;
-  border-radius: 10px;
+  border-radius: 0.6rem;
   margin-bottom: 0.5rem;
   display: flex;
   justify-content: space-between;
@@ -106,7 +138,7 @@ h2 { display: flex; justify-content: space-between; font-size: 1.1rem; margin-to
 .placeholder {
   text-align: center;
   color: #57606a;
-  padding: 4rem 1rem;
+  padding-top: 4rem;
 }
 
 .placeholder-icon { font-size: 3rem; }

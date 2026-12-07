@@ -11,57 +11,62 @@
 </head>
 <body>
   <header>
-    <h1 id="screen-title">TimeLog</h1>
+    <h1>TimeLog</h1>
+
+    <!-- ===== Slide bar (tabs) ===== -->
+    <nav class="tabs">
+      <button data-index="0" class="active">⏱️ Today</button>
+      <button data-index="1">📊 Overview</button>
+      <button data-index="2">📝 Entries</button>
+      <button data-index="3">⚙️ Settings</button>
+      <div class="tab-indicator"></div>
+    </nav>
   </header>
 
-  <main>
-    <!-- ===== Screen 1: Today ===== -->
-    <section class="screen" id="screen-today">
-      <div class="clock">
-        <div id="status">Not working</div>
-        <div id="timer">00:00:00</div>
-        <button id="toggle">Start</button>
-      </div>
+  <!-- ===== Swipeable screens (left/right) ===== -->
+  <main class="pager">
 
-      <h2>Today <span id="today-total">0h 00m</span></h2>
-      <ul id="entries"></ul>
+    <!-- Screen 1: Today -->
+    <section class="screen" id="screen-today">
+      <div class="content">
+        <div class="clock">
+          <div id="status">Not working</div>
+          <div id="timer">00:00:00</div>
+          <button id="toggle">Start</button>
+        </div>
+
+        <h2>Today <span id="today-total">0h 00m</span></h2>
+        <ul id="entries"></ul>
+      </div>
     </section>
 
-    <!-- ===== Screen 2: Overview ===== -->
-    <section class="screen" id="screen-overview" hidden>
-      <div class="placeholder">
+    <!-- Screen 2: Overview -->
+    <section class="screen" id="screen-overview">
+      <div class="content placeholder">
         <div class="placeholder-icon">📊</div>
         <p>Week, month and calendar overviews</p>
         <small>Coming in step 5</small>
       </div>
     </section>
 
-    <!-- ===== Screen 3: Entries ===== -->
-    <section class="screen" id="screen-entries" hidden>
-      <div class="placeholder">
+    <!-- Screen 3: Entries -->
+    <section class="screen" id="screen-entries">
+      <div class="content placeholder">
         <div class="placeholder-icon">📝</div>
         <p>Add, edit and delete work sessions and special days</p>
         <small>Coming in step 4</small>
       </div>
     </section>
 
-    <!-- ===== Screen 4: Settings ===== -->
-    <section class="screen" id="screen-settings" hidden>
-      <div class="placeholder">
+    <!-- Screen 4: Settings -->
+    <section class="screen" id="screen-settings">
+      <div class="content placeholder">
         <div class="placeholder-icon">⚙️</div>
         <p>Target hours, export and backup</p>
         <small>Coming in step 2</small>
       </div>
     </section>
   </main>
-
-  <!-- ===== Bottom menu ===== -->
-  <nav class="bottom-nav">
-    <button data-screen="today" class="active"><span class="nav-icon">⏱️</span>Today</button>
-    <button data-screen="overview"><span class="nav-icon">📊</span>Overview</button>
-    <button data-screen="entries"><span class="nav-icon">📝</span>Entries</button>
-    <button data-screen="settings"><span class="nav-icon">⚙️</span>Settings</button>
-  </nav>
 
   <script src="app.js"></script>
 </body>
